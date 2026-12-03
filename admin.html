@@ -107,7 +107,7 @@
     opts.headers = Object.assign({ 'Content-Type':'application/json', 'x-admin-password': mdp }, opts.headers || {});
     return fetch(path, opts).then(function(r){
       return r.json().catch(function(){ return {}; }).then(function(j){
-        if (r.status === 401) { deconnexion(); throw new Error('Session expirée'); }
+        if (r.status === 401) { deconnexion('Accès refusé par le serveur (401) sur ' + path + ' : ' + (j.erreur || 'réponse inattendue')); throw new Error('Accès refusé'); }
         if (!r.ok) throw new Error(j.erreur || 'Erreur');
         return j;
       });
@@ -131,10 +131,11 @@
   // Connexion
   function afficherLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
   function afficherApp(){ $('login').classList.add('hidden'); $('app').classList.remove('hidden'); charger(); }
-  function deconnexion(){
+  function deconnexion(raison){
     mdp = '';
     try { sessionStorage.removeItem(KEY); } catch(e) {}
     afficherLogin();
+    $('login-err').textContent = (typeof raison === 'string') ? raison : '';
   }
 
   function tenterConnexion(){
@@ -159,7 +160,7 @@
   }
   $('login-btn').addEventListener('click', tenterConnexion);
   $('mdp').addEventListener('keydown', function(e){ if (e.key === 'Enter') tenterConnexion(); });
-  $('logout').addEventListener('click', deconnexion);
+  $('logout').addEventListener('click', function(){ deconnexion(); });
   $('refresh').addEventListener('click', chargerReponses);
 
   // Séances
@@ -235,7 +236,7 @@
   // Démarrage
   if (mdp) {
     fetch('/api/verifier-admin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ motDePasse: mdp }) })
-      .then(function(r){ if (r.ok) afficherApp(); else deconnexion(); })
+      .then(function(r){ if (r.ok) afficherApp(); else deconnexion('Session expirée, reconnectez-vous.'); })
       .catch(afficherLogin);
   } else {
     afficherLogin();
