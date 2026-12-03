@@ -139,7 +139,7 @@
   }
 
   function tenterConnexion(){
-    var saisi = $('mdp').value;
+    var saisi = $('mdp').value.trim();
     $('login-err').textContent = '';
     $('login-btn').disabled = true;
     fetch('/api/verifier-admin', {
