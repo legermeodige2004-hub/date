@@ -2,11 +2,11 @@ const crypto = require('crypto');
 
 const SB_URL = process.env.SUPABASE_URL;
 const SB_KEY = process.env.SUPABASE_SERVICE_KEY;
-const ADMIN = process.env.ADMIN_PASSWORD;
+const ADMIN = (process.env.ADMIN_PASSWORD || '').trim();
 
 function estAdmin(req) {
   if (!ADMIN) return false;
-  const p = String(req.headers['x-admin-password'] || '');
+  const p = String(req.headers['x-admin-password'] || '').trim();
   const a = crypto.createHash('sha256').update(p).digest();
   const b = crypto.createHash('sha256').update(ADMIN).digest();
   return crypto.timingSafeEqual(a, b);
