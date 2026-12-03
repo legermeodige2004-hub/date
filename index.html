@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Une invitation pour toi</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#2a0f1c; --bg2:#4a1730; --paper:#fff6ec; --ink:#3a1424; --muted:#8a5a6a;
+    --rose:#e0456f; --rose-d:#b82f56; --gold:#f2c27b; --ok:#2f8f5b;
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; font-family:'DM Sans',system-ui,sans-serif; color:var(--paper);
+    background:radial-gradient(1200px 700px at 50% -10%, var(--bg2), var(--bg));
+    display:flex; align-items:center; justify-content:center; padding:20px; overflow-x:hidden;
+  }
+  .hearts{position:fixed; inset:0; pointer-events:none; overflow:hidden; z-index:0}
+  .hearts span{position:absolute; bottom:-40px; opacity:.0; animation:float linear infinite; color:var(--rose)}
+  @keyframes float{0%{transform:translateY(0) rotate(0);opacity:0}10%{opacity:.35}100%{transform:translateY(-110vh) rotate(25deg);opacity:0}}
+  main{position:relative; z-index:1; width:100%; max-width:440px; text-align:center}
+  .step{display:none; animation:in .5s ease both}
+  .step.on{display:block}
+  @keyframes in{from{opacity:0; transform:translateY(14px)}to{opacity:1; transform:none}}
+
+  h1,h2{font-family:'Fraunces',serif; font-weight:700; margin:0 0 .4em; line-height:1.15}
+  h1{font-size:clamp(2rem,8vw,2.6rem)}
+  p{margin:.4em 0; color:#f3d9d9}
+
+  /* Enveloppe */
+  .env{
+    position:relative; width:260px; height:176px; margin:30px auto 24px; cursor:pointer; border:0; padding:0; background:none;
+    filter:drop-shadow(0 18px 30px rgba(0,0,0,.45)); transition:transform .25s;
+  }
+  .env:hover{transform:translateY(-4px) rotate(-1deg)}
+  .env:focus-visible{outline:3px solid var(--gold); outline-offset:8px; border-radius:8px}
+  .env .body{position:absolute; inset:0; background:linear-gradient(160deg,#f7dfc6,#eec9a6); border-radius:8px}
+  .env .flap{position:absolute; left:0; right:0; top:0; height:60%; background:#e6b996; clip-path:polygon(0 0,100% 0,50% 100%); border-radius:8px 8px 0 0; transform-origin:top; transition:transform .6s}
+  .env .seal{position:absolute; left:50%; top:52%; transform:translate(-50%,-50%); width:46px; height:46px; border-radius:50%; background:radial-gradient(circle at 35% 30%,#f2678a,var(--rose-d)); display:grid; place-items:center; font-size:22px; box-shadow:0 3px 8px rgba(0,0,0,.35); animation:beat 1.6s infinite}
+  @keyframes beat{0%,100%{transform:translate(-50%,-50%) scale(1)}50%{transform:translate(-50%,-50%) scale(1.12)}}
+  .env.open .flap{transform:rotateX(180deg)}
+  .env.open .seal{opacity:0}
+  .hint{font-size:.9rem; color:var(--gold); letter-spacing:.04em}
+
+  /* Cartes */
+  .card{background:var(--paper); color:var(--ink); border-radius:18px; padding:28px 22px; box-shadow:0 20px 50px rgba(0,0,0,.4); text-align:left}
+  .card h2{color:var(--ink); font-size:1.7rem; text-align:center}
+  .card p{color:var(--muted)}
+  .center{text-align:center}
+  .btns{display:flex; gap:14px; justify-content:center; margin-top:26px; min-height:56px}
+  button.btn{font:inherit; font-weight:700; border:0; border-radius:999px; padding:14px 30px; cursor:pointer; font-size:1.05rem; transition:transform .15s, box-shadow .15s}
+  .yes{background:var(--rose); color:#fff; box-shadow:0 8px 20px rgba(224,69,111,.45)}
+  .yes:hover{transform:scale(1.06)}
+  .no{background:#e8dcd2; color:var(--ink)}
+  .no.run{position:fixed; z-index:50; transition:left .25s cubic-bezier(.3,1.6,.5,1), top .25s cubic-bezier(.3,1.6,.5,1)}
+  .msg{min-height:2.6em; margin-top:16px; font-style:italic; color:var(--rose-d); text-align:center; font-weight:500}
+
+  .film{background:#fff; border:1px solid #f0dccd; border-radius:12px; padding:14px 16px; margin:14px 0}
+  .film b{font-family:'Fraunces',serif; font-size:1.25rem; display:block; color:var(--ink)}
+  .film span{display:block; color:var(--muted); font-size:.95rem; margin-top:2px}
+  label{display:block; font-weight:700; font-size:.9rem; margin:16px 0 6px; color:var(--ink)}
+  .slots{display:flex; flex-wrap:wrap; gap:10px}
+  .slot{font:inherit; font-weight:700; padding:10px 18px; border-radius:999px; border:2px solid #e8cdbf; background:#fff; color:var(--ink); cursor:pointer}
+  .slot[aria-pressed="true"]{background:var(--rose); border-color:var(--rose); color:#fff}
+  input,textarea{width:100%; font:inherit; padding:12px 14px; border-radius:12px; border:2px solid #e8cdbf; background:#fff; color:var(--ink)}
+  input:focus,textarea:focus{outline:none; border-color:var(--rose)}
+  textarea{resize:vertical; min-height:80px}
+  .confirm{width:100%; margin-top:22px; background:var(--rose); color:#fff}
+  .confirm:disabled{opacity:.5; cursor:not-allowed}
+  .err{color:#b3261e; font-weight:500; margin-top:12px; text-align:center; min-height:1.2em}
+  .recap{background:#fff; border:2px dashed var(--gold); border-radius:14px; padding:16px; margin-top:18px; text-align:left}
+  .recap div{display:flex; justify-content:space-between; gap:12px; padding:6px 0; border-bottom:1px solid #f3e6da}
+  .recap div:last-child{border:0}
+  .recap dt{color:var(--muted)} .recap dd{margin:0; font-weight:700; text-align:right}
+  .big{font-size:3rem}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important; transition:none!important}}
+</style>
+</head>
+<body>
+<div class="hearts" id="hearts" aria-hidden="true"></div>
+<main>
+
+  <section class="step on" id="s-env">
+    <h1>Tu as reçu<br>une lettre…</h1>
+    <button class="env" id="env" aria-label="Ouvrir la lettre">
+      <div class="body"></div><div class="flap"></div><div class="seal">❤</div>
+    </button>
+    <p class="hint">Touche l'enveloppe</p>
+  </section>
+
+  <section class="step" id="s-q">
+    <div class="card center">
+      <div class="big">💌</div>
+      <h2>Ça te dit un date avec moi ?</h2>
+      <p>Réfléchis bien… enfin, pas trop.</p>
+      <div class="btns" id="btns">
+        <button class="btn yes" id="yes">Oui 💖</button>
+        <button class="btn no" id="no">Non</button>
+      </div>
+      <div class="msg" id="msg" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <section class="step" id="s-load">
+    <div class="card center"><h2>Un instant…</h2><p id="load-txt">Je prépare la séance 🎬</p></div>
+  </section>
+
+  <section class="step" id="s-form">
+    <div class="card">
+      <h2>Choisis ta séance 🎬</h2>
+      <div class="film" id="film"></div>
+      <label>Ton créneau</label>
+      <div class="slots" id="slots"></div>
+      <label for="prenom">Ton prénom</label>
+      <input id="prenom" maxlength="60" autocomplete="given-name" placeholder="Comment tu t'appelles ?">
+      <label for="mot">Un petit mot <span style="font-weight:400;color:var(--muted)">(facultatif)</span></label>
+      <textarea id="mot" maxlength="500" placeholder="Pop-corn salé ou sucré ?"></textarea>
+      <div class="err" id="err" role="alert"></div>
+      <button class="btn confirm" id="confirm" disabled>Confirmer le rendez-vous</button>
+    </div>
+  </section>
+
+  <section class="step" id="s-ok">
+    <div class="card center">
+      <div class="big">🎉</div>
+      <h2>Rendez-vous confirmé !</h2>
+      <p id="ok-txt"></p>
+      <dl class="recap" id="recap"></dl>
+      <p style="margin-top:18px">À très vite 🍿</p>
+    </div>
+  </section>
+
+  <section class="step" id="s-none">
+    <div class="card center">
+      <div class="big">🕰️</div>
+      <h2>Pas de séance pour le moment</h2>
+      <p>Reviens un peu plus tard, une surprise se prépare.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+
+  // Cœurs en fond
+  var h = $('hearts');
+  for (var i = 0; i < 16; i++) {
+    var s = document.createElement('span');
+    s.textContent = '❤';
+    s.style.left = Math.random()*100 + '%';
+    s.style.fontSize = (12 + Math.random()*22) + 'px';
+    s.style.animationDuration = (9 + Math.random()*10) + 's';
+    s.style.animationDelay = (-Math.random()*14) + 's';
+    h.appendChild(s);
+  }
+
+  function show(id){
+    document.querySelectorAll('.step').forEach(function(el){ el.classList.remove('on'); });
+    $(id).classList.add('on');
+  }
+
+  // 1. Enveloppe
+  $('env').addEventListener('click', function(){
+    this.classList.add('open');
+    setTimeout(function(){ show('s-q'); }, 650);
+  });
+
+  // 2. Le bouton « Non » s'enfuit
+  var messages = [
+    'Oups, raté 😄',
+    'Tu es sûre de toi ?',
+    'Le bouton a peur de toi.',
+    'Essaie encore, je t\'attends.',
+    'Même le bouton dit oui.',
+    'Presque ! Non, en fait.',
+    'Tu es trop lente 🐢',
+    'Ce bouton est en panne.',
+    'Allez, dis oui, je paie le pop-corn.',
+    'Tu vises mal, ou tu hésites ?'
+  ];
+  var tentatives = 0;
+  var no = $('no');
+
+  function fuir(e){
+    if (e) { e.preventDefault(); }
+    var w = no.offsetWidth, hh = no.offsetHeight;
+    if (!no.classList.contains('run')) {
+      var r = no.getBoundingClientRect();
+      no.classList.add('run');
+      no.style.left = r.left + 'px';
+      no.style.top = r.top + 'px';
+      // le temps que la position fixe soit appliquée
+      void no.offsetWidth;
+    }
+    var pad = 12;
+    var x = pad + Math.random() * (window.innerWidth - w - pad*2);
+    var y = pad + Math.random() * (window.innerHeight - hh - pad*2);
+    no.style.left = Math.max(pad, x) + 'px';
+    no.style.top = Math.max(pad, y) + 'px';
+    $('msg').textContent = messages[tentatives % messages.length];
+    tentatives++;
+  }
+  no.addEventListener('pointerenter', fuir);
+  no.addEventListener('pointerdown', fuir);
+  no.addEventListener('click', fuir);
+  no.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') fuir(e); });
+
+  // 3. Oui → chargement de la séance
+  var seance = null, creneau = null;
+
+  $('yes').addEventListener('click', function(){
+    no.style.display = 'none';
+    show('s-load');
+    fetch('/api/seances')
+      .then(function(r){ if (!r.ok) throw new Error(); return r.json(); })
+      .then(function(data){
+        if (!data) { show('s-none'); return; }
+        seance = data;
+        afficherSeance();
+        show('s-form');
+      })
+      .catch(function(){
+        $('load-txt').textContent = 'Petit souci de connexion. Recharge la page et réessaie 🙏';
+      });
+  });
+
+  function formaterDate(iso){
+    var d = new Date(iso + 'T12:00:00');
+    var t = d.toLocaleDateString('fr-FR', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  function afficherSeance(){
+    var f = $('film');
+    f.innerHTML = '';
+    var b = document.createElement('b'); b.textContent = seance.film;
+    var l = document.createElement('span'); l.textContent = '📍 ' + seance.lieu;
+    var d = document.createElement('span'); d.textContent = '📅 ' + formaterDate(seance.date_seance);
+    f.appendChild(b); f.appendChild(l); f.appendChild(d);
+
+    var slots = $('slots');
+    slots.innerHTML = '';
+    seance.creneaux.forEach(function(c){
+      var btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'slot'; btn.textContent = c;
+      btn.setAttribute('aria-pressed', 'false');
+      btn.addEventListener('click', function(){
+        creneau = c;
+        slots.querySelectorAll('.slot').forEach(function(x){ x.setAttribute('aria-pressed', String(x === btn)); });
+        verifier();
+      });
+      slots.appendChild(btn);
+    });
+  }
+
+  function verifier(){
+    $('confirm').disabled = !(creneau && $('prenom').value.trim());
+  }
+  $('prenom').addEventListener('input', verifier);
+
+  // 4. Confirmation
+  $('confirm').addEventListener('click', function(){
+    var btn = this;
+    btn.disabled = true; btn.textContent = 'Envoi…';
+    $('err').textContent = '';
+    fetch('/api/reponses', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        seance_id: seance.id,
+        creneau: creneau,
+        prenom: $('prenom').value.trim(),
+        mot: $('mot').value.trim()
+      })
+    })
+    .then(function(r){ return r.json().then(function(j){ return { ok:r.ok, j:j }; }); })
+    .then(function(res){
+      if (!res.ok) throw new Error(res.j.erreur || 'Erreur');
+      recap();
+      show('s-ok');
+    })
+    .catch(function(e){
+      $('err').textContent = e.message || 'Impossible d\'envoyer, réessaie.';
+      btn.disabled = false; btn.textContent = 'Confirmer le rendez-vous';
+    });
+  });
+
+  function ligne(dl, k, v){
+    var row = document.createElement('div');
+    var dt = document.createElement('dt'); dt.textContent = k;
+    var dd = document.createElement('dd'); dd.textContent = v;
+    row.appendChild(dt); row.appendChild(dd); dl.appendChild(row);
+  }
+  function recap(){
+    var prenom = $('prenom').value.trim();
+    $('ok-txt').textContent = 'Merci ' + prenom + ', c\'est noté ❤';
+    var dl = $('recap'); dl.innerHTML = '';
+    ligne(dl, 'Film', seance.film);
+    ligne(dl, 'Lieu', seance.lieu);
+    ligne(dl, 'Date', formaterDate(seance.date_seance));
+    ligne(dl, 'Heure', creneau);
+  }
+})();
+</script>
+</body>
+</html>
