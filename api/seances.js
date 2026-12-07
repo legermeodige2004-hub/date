@@ -53,7 +53,7 @@ module.exports = async (req, res) => {
       // Invité : il faut une invitation valide (QR code)
       const token = String(req.query.t || '');
       if (!/^[0-9a-f]{32}$/.test(token)) {
-        return res.status(403).json({ erreur: 'Cette invitation est personnelle. Scanne le QR code que je t’ai donné.' });
+        return res.status(403).json({ erreur: '.' });
       }
       const inv = await sb(`invitations?select=id,actif,utilise&token=eq.${token}`);
       if (!inv[0] || !inv[0].actif) {
