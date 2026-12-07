@@ -17,8 +17,8 @@ async function sb(path, options = {}) {
     ...options,
     headers: {
       apikey: SB_KEY,
-      // Les anciennes clés (JWT, "eyJ...") vont aussi dans Authorization ;
-      // les nouvelles clés secrètes ("sb_secret_...") vont uniquement dans apikey.
+      // Anciennes clés (JWT, "eyJ...") : aussi dans Authorization.
+      // Nouvelles clés secrètes ("sb_secret_...") : uniquement dans apikey.
       ...(SB_KEY.startsWith('eyJ') ? { Authorization: `Bearer ${SB_KEY}` } : {}),
       'Content-Type': 'application/json',
       Prefer: 'return=representation',
@@ -33,7 +33,7 @@ async function sb(path, options = {}) {
 
 function nettoyerCreneaux(valeur) {
   const liste = Array.isArray(valeur) ? valeur : String(valeur || '').split(',');
-  return liste.map((c) => String(c).trim()).filter(Boolean).slice(0, 12);
+  return liste.map((c) => String(c).trim().slice(0, 30)).filter(Boolean).slice(0, 12);
 }
 
 module.exports = async (req, res) => {
@@ -41,32 +41,48 @@ module.exports = async (req, res) => {
     return res.status(500).json({ erreur: 'SUPABASE_URL ou SUPABASE_SERVICE_KEY manquant dans les variables Vercel' });
   }
   try {
-    // Lecture
+    // ---------- Lecture ----------
     if (req.method === 'GET') {
-      if (req.query.all && estAdmin(req)) {
-        const toutes = await sb('seances?select=*&order=created_at.desc');
+      // Admin : toutes les activités
+      if (req.query.all) {
+        if (!estAdmin(req)) return res.status(401).json({ erreur: 'Non autorisé' });
+        const toutes = await sb('seances?select=*&order=date_seance.asc,created_at.desc');
         return res.status(200).json(toutes);
       }
-      const actives = await sb('seances?select=id,film,lieu,date_seance,creneaux&active=eq.true&order=created_at.desc&limit=1');
-      return res.status(200).json(actives[0] || null);
+
+      // Invité : il faut une invitation valide (QR code)
+      const token = String(req.query.t || '');
+      if (!/^[0-9a-f]{32}$/.test(token)) {
+        return res.status(403).json({ erreur: 'Cette invitation est personnelle. Scanne le QR code que je t’ai donné.' });
+      }
+      const inv = await sb(`invitations?select=id,actif,utilise&token=eq.${token}`);
+      if (!inv[0] || !inv[0].actif) {
+        return res.status(403).json({ erreur: 'Cette invitation n’est plus valable.' });
+      }
+      if (inv[0].utilise) {
+        return res.status(403).json({ erreur: 'Cette invitation a déjà été utilisée. Merci pour ta réponse ❤' });
+      }
+      const actives = await sb('seances?select=id,film,lieu,date_seance,creneaux,emoji&active=eq.true&order=date_seance.asc,created_at.desc');
+      return res.status(200).json(actives);
     }
 
-    // Tout le reste = admin uniquement
+    // ---------- Tout le reste : admin uniquement ----------
     if (!estAdmin(req)) return res.status(401).json({ erreur: 'Non autorisé' });
 
     if (req.method === 'POST') {
-      const { film, lieu, date_seance } = req.body || {};
-      const creneaux = nettoyerCreneaux((req.body || {}).creneaux);
-      if (!film || !lieu || !date_seance || creneaux.length === 0) {
-        return res.status(400).json({ erreur: 'Film, lieu, date et au moins un créneau sont requis' });
+      const b = req.body || {};
+      const creneaux = nettoyerCreneaux(b.creneaux);
+      if (!b.film || !b.lieu || !b.date_seance || creneaux.length === 0) {
+        return res.status(400).json({ erreur: 'Activité, lieu, date et au moins un créneau sont requis' });
       }
       const [creee] = await sb('seances', {
         method: 'POST',
         body: JSON.stringify({
-          film: String(film).trim().slice(0, 120),
-          lieu: String(lieu).trim().slice(0, 120),
-          date_seance,
+          film: String(b.film).trim().slice(0, 120),
+          lieu: String(b.lieu).trim().slice(0, 120),
+          date_seance: b.date_seance,
           creneaux,
+          emoji: String(b.emoji || '🎬').trim().slice(0, 8) || '🎬',
           active: true,
         }),
       });
@@ -78,10 +94,7 @@ module.exports = async (req, res) => {
 
     if (req.method === 'PATCH') {
       const active = !!(req.body && req.body.active);
-      const [maj] = await sb(`seances?id=eq.${id}`, {
-        method: 'PATCH',
-        body: JSON.stringify({ active }),
-      });
+      const [maj] = await sb(`seances?id=eq.${id}`, { method: 'PATCH', body: JSON.stringify({ active }) });
       return res.status(200).json(maj);
     }
 
