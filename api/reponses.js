@@ -113,6 +113,7 @@ module.exports = async (req, res) => {
 
     return res.status(405).json({ erreur: 'Méthode non autorisée' });
   } catch (e) {
-    return res.status(500).json({ erreur: e.message });
+    console.error(e); // détail visible dans les logs Vercel
+    return res.status(500).json({ erreur: 'Erreur technique. Veuillez réessayer.' });
   }
 };
