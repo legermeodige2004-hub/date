@@ -6,37 +6,41 @@
 <meta name="robots" content="noindex,nofollow">
 <title>Admin · Date me</title>
 <style>
-  :root{--bg:#faf6f1; --card:#fff; --ink:#2b1620; --muted:#7b6670; --line:#eadfd6; --rose:#d63d68; --rose-d:#b02c52; --ok:#2f8f5b; --warn:#b3261e}
+  :root{--bg:#faf6f1; --card:#fff; --ink:#2b1620; --muted:#7b6670; --line:#eadfd6; --rose:#d63d68; --rose-d:#b02c52; --ok:#2f8f5b; --warn:#b3261e; --amber:#a96a00}
   @media (prefers-color-scheme:dark){:root{--bg:#1c1015; --card:#27171e; --ink:#f6e9ec; --muted:#b5a0a8; --line:#3d2832}}
   *{box-sizing:border-box}
   body{margin:0; font-family:system-ui,-apple-system,'Segoe UI',sans-serif; background:var(--bg); color:var(--ink); line-height:1.45}
-  .wrap{max-width:900px; margin:0 auto; padding:20px 16px 60px}
-  header{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px}
+  .wrap{max-width:920px; margin:0 auto; padding:20px 16px 60px}
+  header{display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:18px; flex-wrap:wrap}
   h1{font-size:1.4rem; margin:0}
   h2{font-size:1.05rem; margin:0 0 12px}
   .card{background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px; margin-bottom:18px}
   label{display:block; font-size:.85rem; font-weight:600; margin:12px 0 4px}
   input{width:100%; font:inherit; padding:10px 12px; border:1px solid var(--line); border-radius:10px; background:var(--bg); color:var(--ink)}
   input:focus{outline:2px solid var(--rose); outline-offset:1px}
-  .grid{display:grid; grid-template-columns:1fr 1fr; gap:0 14px}
-  @media (max-width:560px){.grid{grid-template-columns:1fr}}
+  .grid{display:grid; grid-template-columns:90px 1fr 1fr; gap:0 14px}
+  .grid .full{grid-column:span 2}
+  @media (max-width:640px){.grid{grid-template-columns:1fr 1fr} .grid .full{grid-column:span 2}}
+  .row2{display:grid; grid-template-columns:1fr 120px; gap:0 14px; align-items:end}
   button{font:inherit; font-weight:600; border:0; border-radius:10px; padding:10px 16px; cursor:pointer; background:var(--rose); color:#fff}
   button:hover{background:var(--rose-d)}
   button.ghost{background:transparent; color:var(--ink); border:1px solid var(--line)}
   button.ghost:hover{background:var(--line)}
   button.danger{background:transparent; color:var(--warn); border:1px solid var(--warn)}
   button.danger:hover{background:var(--warn); color:#fff}
+  button.sm{padding:6px 12px; font-size:.85rem}
   button:disabled{opacity:.5; cursor:not-allowed}
   .hint{color:var(--muted); font-size:.82rem; margin-top:4px}
   .err{color:var(--warn); min-height:1.3em; margin-top:10px; font-size:.9rem}
-  .seance{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 0; border-top:1px solid var(--line)}
-  .seance:first-of-type{border-top:0}
-  .seance .info b{display:block}
-  .seance .info small{color:var(--muted)}
+  .item{display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:12px 0; border-top:1px solid var(--line)}
+  .item:first-of-type{border-top:0}
+  .item .info b{display:block}
+  .item .info small{color:var(--muted)}
   .actions{display:flex; gap:8px; flex-wrap:wrap}
   .badge{display:inline-block; font-size:.72rem; font-weight:700; padding:2px 8px; border-radius:999px; margin-left:8px; vertical-align:middle}
   .badge.on{background:rgba(47,143,91,.15); color:var(--ok)}
   .badge.off{background:var(--line); color:var(--muted)}
+  .badge.used{background:rgba(169,106,0,.15); color:var(--amber)}
   .tablewrap{overflow-x:auto}
   table{width:100%; border-collapse:collapse; font-size:.92rem}
   th,td{text-align:left; padding:10px 8px; border-bottom:1px solid var(--line); vertical-align:top}
@@ -44,6 +48,11 @@
   .empty{color:var(--muted); padding:8px 0}
   #login{max-width:360px; margin:12vh auto 0}
   .hidden{display:none}
+  dialog{border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--ink); padding:22px; max-width:340px; width:92vw; text-align:center}
+  dialog::backdrop{background:rgba(0,0,0,.5)}
+  dialog canvas{width:260px; height:260px; max-width:100%; image-rendering:pixelated; background:#fff; border-radius:8px}
+  dialog .lien{word-break:break-all; font-size:.75rem; color:var(--muted); margin:10px 0}
+  dialog .actions{justify-content:center}
 </style>
 </head>
 <body>
@@ -63,37 +72,73 @@
       <button class="ghost" id="logout">Déconnexion</button>
     </header>
 
+    <!-- ACTIVITÉS -->
     <div class="card">
-      <h2>Ajouter une séance</h2>
+      <h2>Ajouter une activité</h2>
       <form id="form-seance">
         <div class="grid">
-          <div><label for="film">Film</label><input id="film" required maxlength="120"></div>
+          <div><label for="emoji">Emoji</label><input id="emoji" maxlength="8" value="🎬"></div>
+          <div class="full"><label for="film">Activité</label><input id="film" required maxlength="120" placeholder="Cinéma, Restaurant, Balade…"></div>
           <div><label for="lieu">Lieu</label><input id="lieu" required maxlength="120"></div>
           <div><label for="date">Date</label><input id="date" type="date" required></div>
           <div>
             <label for="creneaux">Créneaux</label>
-            <input id="creneaux" required placeholder="14:00, 17:30, 20:00">
-            <div class="hint">Sépare les horaires par des virgules.</div>
+            <input id="creneaux" required placeholder="12:00, 15:00, 19:30">
           </div>
         </div>
+        <div class="hint">Séparez les horaires par des virgules. L'invité choisit une activité, puis un créneau.</div>
         <div class="err" id="form-err" role="alert"></div>
-        <button type="submit" style="margin-top:8px">Ajouter la séance</button>
+        <button type="submit" style="margin-top:8px">Ajouter l'activité</button>
       </form>
     </div>
 
     <div class="card">
-      <h2>Séances</h2>
+      <h2>Activités</h2>
       <div id="seances"></div>
-      <div class="hint">La page de Keke affiche la séance active la plus récente.</div>
+      <div class="hint">Les activités « Actives » sont proposées aux invités.</div>
     </div>
 
+    <!-- INVITATIONS / QR -->
     <div class="card">
-      <header style="margin-bottom:8px"><h2 style="margin:0">Réponses</h2><button class="ghost" id="refresh">Actualiser</button></header>
+      <h2>Invitations et QR codes</h2>
+      <form id="form-inv">
+        <div class="row2">
+          <div><label for="inv-nom">Pour qui ? (nom, facultatif)</label><input id="inv-nom" maxlength="60" placeholder="Keke"></div>
+          <div><label for="inv-qte">Combien</label><input id="inv-qte" type="number" min="1" max="50" value="1"></div>
+        </div>
+        <div class="err" id="inv-err" role="alert"></div>
+        <button type="submit" style="margin-top:8px">Générer</button>
+      </form>
+      <div style="margin-top:14px" id="invitations"></div>
+      <div class="hint">Chaque QR code ne marche qu'une seule fois : après la réponse, il est bloqué. Vous pouvez aussi le désactiver ou le ré-ouvrir.</div>
+    </div>
+
+    <!-- RÉPONSES -->
+    <div class="card">
+      <header style="margin-bottom:8px">
+        <h2 style="margin:0">Réponses</h2>
+        <div class="actions">
+          <button class="ghost sm" id="refresh">Actualiser</button>
+          <button class="danger sm" id="tout-suppr">Tout supprimer</button>
+        </div>
+      </header>
       <div class="tablewrap" id="reponses"></div>
     </div>
   </div>
 </div>
 
+<dialog id="qr-dialog">
+  <h2 id="qr-titre" style="margin-bottom:10px"></h2>
+  <canvas id="qr-canvas" width="300" height="300"></canvas>
+  <div class="lien" id="qr-lien"></div>
+  <div class="actions">
+    <button id="qr-dl" class="sm">Télécharger</button>
+    <button id="qr-copy" class="ghost sm">Copier le lien</button>
+    <button id="qr-close" class="ghost sm">Fermer</button>
+  </div>
+</dialog>
+
+<script src="qr.js"></script>
 <script>
 (function(){
   'use strict';
@@ -120,7 +165,6 @@
     if (cls) e.className = cls;
     return e;
   }
-
   function fmtDate(iso){
     return new Date(iso + 'T12:00:00').toLocaleDateString('fr-FR', { weekday:'short', day:'numeric', month:'long', year:'numeric' });
   }
@@ -128,7 +172,7 @@
     return new Date(iso).toLocaleString('fr-FR', { day:'2-digit', month:'2-digit', year:'numeric', hour:'2-digit', minute:'2-digit' });
   }
 
-  // Connexion
+  /* ---------- Connexion ---------- */
   function afficherLogin(){ $('app').classList.add('hidden'); $('login').classList.remove('hidden'); }
   function afficherApp(){ $('login').classList.add('hidden'); $('app').classList.remove('hidden'); charger(); }
   function deconnexion(raison){
@@ -161,30 +205,30 @@
   $('login-btn').addEventListener('click', tenterConnexion);
   $('mdp').addEventListener('keydown', function(e){ if (e.key === 'Enter') tenterConnexion(); });
   $('logout').addEventListener('click', function(){ deconnexion(); });
-  $('refresh').addEventListener('click', chargerReponses);
+  $('refresh').addEventListener('click', function(){ chargerReponses(); chargerInvitations(); });
 
-  // Séances
+  /* ---------- Activités ---------- */
   function chargerSeances(){
     return api('/api/seances?all=1').then(function(liste){
       var box = $('seances'); box.innerHTML = '';
-      if (!liste.length) { box.appendChild(el('div', 'Aucune séance pour le moment.', 'empty')); return; }
+      if (!liste.length) { box.appendChild(el('div', 'Aucune activité pour le moment.', 'empty')); return; }
       liste.forEach(function(s){
-        var row = el('div', null, 'seance');
+        var row = el('div', null, 'item');
         var info = el('div', null, 'info');
-        var titre = el('b', s.film);
+        var titre = el('b', (s.emoji || '') + ' ' + s.film);
         titre.appendChild(el('span', s.active ? 'Active' : 'Inactive', 'badge ' + (s.active ? 'on' : 'off')));
         info.appendChild(titre);
         info.appendChild(el('small', s.lieu + ' · ' + fmtDate(s.date_seance) + ' · ' + s.creneaux.join(', ')));
         var actions = el('div', null, 'actions');
 
-        var toggle = el('button', s.active ? 'Désactiver' : 'Activer', 'ghost');
+        var toggle = el('button', s.active ? 'Désactiver' : 'Activer', 'ghost sm');
         toggle.addEventListener('click', function(){
           api('/api/seances?id=' + s.id, { method:'PATCH', body: JSON.stringify({ active: !s.active }) })
             .then(chargerSeances).catch(function(e){ alert(e.message); });
         });
-        var suppr = el('button', 'Supprimer', 'danger');
+        var suppr = el('button', 'Supprimer', 'danger sm');
         suppr.addEventListener('click', function(){
-          if (!confirm('Supprimer la séance « ' + s.film + ' » ?')) return;
+          if (!confirm('Supprimer l\'activité « ' + s.film + ' » ?')) return;
           api('/api/seances?id=' + s.id, { method:'DELETE' })
             .then(chargerSeances).catch(function(e){ alert(e.message); });
         });
@@ -201,6 +245,7 @@
     api('/api/seances', {
       method: 'POST',
       body: JSON.stringify({
+        emoji: $('emoji').value.trim(),
         film: $('film').value.trim(),
         lieu: $('lieu').value.trim(),
         date_seance: $('date').value,
@@ -208,32 +253,154 @@
       })
     }).then(function(){
       ev.target.reset();
+      $('emoji').value = '🎬';
       return chargerSeances();
     }).catch(function(e){ $('form-err').textContent = e.message; });
   });
 
-  // Réponses
+  /* ---------- QR codes ---------- */
+  function lienInvitation(token){ return location.origin + '/?t=' + token; }
+
+  function dessinerQR(canvas, texte){
+    var qr = qrcode(0, 'M');
+    qr.addData(texte);
+    qr.make();
+    var n = qr.getModuleCount(), marge = 4;
+    var cell = Math.max(2, Math.floor(600 / (n + marge * 2)));
+    var size = cell * (n + marge * 2);
+    canvas.width = size; canvas.height = size;
+    var ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, size, size);
+    ctx.fillStyle = '#000000';
+    for (var r = 0; r < n; r++) {
+      for (var c = 0; c < n; c++) {
+        if (qr.isDark(r, c)) ctx.fillRect((c + marge) * cell, (r + marge) * cell, cell, cell);
+      }
+    }
+  }
+
+  var qrCourant = null;
+  function montrerQR(inv){
+    qrCourant = inv;
+    var lien = lienInvitation(inv.token);
+    $('qr-titre').textContent = inv.nom;
+    $('qr-lien').textContent = lien;
+    dessinerQR($('qr-canvas'), lien);
+    $('qr-dialog').showModal();
+  }
+  $('qr-close').addEventListener('click', function(){ $('qr-dialog').close(); });
+  $('qr-copy').addEventListener('click', function(){
+    var btn = this;
+    var lien = lienInvitation(qrCourant.token);
+    var fait = function(){ btn.textContent = 'Copié ✓'; setTimeout(function(){ btn.textContent = 'Copier le lien'; }, 1500); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(lien).then(fait);
+    else { prompt('Copiez ce lien :', lien); }
+  });
+  $('qr-dl').addEventListener('click', function(){
+    $('qr-canvas').toBlob(function(blob){
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'qr-' + qrCourant.nom.replace(/[^\p{L}\p{N}]+/gu, '-') + '.png';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function(){ URL.revokeObjectURL(a.href); }, 1000);
+    }, 'image/png');
+  });
+
+  /* ---------- Invitations ---------- */
+  function chargerInvitations(){
+    return api('/api/invitations').then(function(liste){
+      var box = $('invitations'); box.innerHTML = '';
+      if (!liste.length) { box.appendChild(el('div', 'Aucune invitation pour le moment.', 'empty')); return; }
+      liste.forEach(function(inv){
+        var row = el('div', null, 'item');
+        var info = el('div', null, 'info');
+        var titre = el('b', inv.nom);
+        var etat = !inv.actif ? ['Désactivée', 'off'] : (inv.utilise ? ['Utilisée', 'used'] : ['Disponible', 'on']);
+        titre.appendChild(el('span', etat[0], 'badge ' + etat[1]));
+        info.appendChild(titre);
+        info.appendChild(el('small', 'Créée le ' + fmtDateHeure(inv.created_at) + (inv.used_at ? ' · utilisée le ' + fmtDateHeure(inv.used_at) : '')));
+
+        var actions = el('div', null, 'actions');
+        var bqr = el('button', 'QR code', 'sm');
+        bqr.addEventListener('click', function(){ montrerQR(inv); });
+        actions.appendChild(bqr);
+
+        if (inv.utilise) {
+          var rouvrir = el('button', 'Ré-ouvrir', 'ghost sm');
+          rouvrir.addEventListener('click', function(){
+            api('/api/invitations?id=' + inv.id, { method:'PATCH', body: JSON.stringify({ utilise: false }) })
+              .then(chargerInvitations).catch(function(e){ alert(e.message); });
+          });
+          actions.appendChild(rouvrir);
+        }
+        var tg = el('button', inv.actif ? 'Désactiver' : 'Activer', 'ghost sm');
+        tg.addEventListener('click', function(){
+          api('/api/invitations?id=' + inv.id, { method:'PATCH', body: JSON.stringify({ actif: !inv.actif }) })
+            .then(chargerInvitations).catch(function(e){ alert(e.message); });
+        });
+        var sp = el('button', 'Supprimer', 'danger sm');
+        sp.addEventListener('click', function(){
+          if (!confirm('Supprimer l\'invitation « ' + inv.nom + ' » ? Son QR code ne marchera plus.')) return;
+          api('/api/invitations?id=' + inv.id, { method:'DELETE' })
+            .then(chargerInvitations).catch(function(e){ alert(e.message); });
+        });
+        actions.appendChild(tg); actions.appendChild(sp);
+        row.appendChild(info); row.appendChild(actions);
+        box.appendChild(row);
+      });
+    }).catch(function(e){ $('invitations').textContent = e.message; });
+  }
+
+  $('form-inv').addEventListener('submit', function(ev){
+    ev.preventDefault();
+    $('inv-err').textContent = '';
+    api('/api/invitations', {
+      method: 'POST',
+      body: JSON.stringify({ nom: $('inv-nom').value.trim(), quantite: parseInt($('inv-qte').value, 10) || 1 })
+    }).then(function(creees){
+      $('inv-nom').value = ''; $('inv-qte').value = 1;
+      return chargerInvitations().then(function(){
+        if (creees.length === 1) montrerQR(creees[0]);
+      });
+    }).catch(function(e){ $('inv-err').textContent = e.message; });
+  });
+
+  /* ---------- Réponses ---------- */
   function chargerReponses(){
     return api('/api/reponses').then(function(liste){
       var box = $('reponses'); box.innerHTML = '';
+      $('tout-suppr').disabled = !liste.length;
       if (!liste.length) { box.appendChild(el('div', 'Aucune réponse pour l\'instant.', 'empty')); return; }
       var table = el('table');
       var thead = el('thead'); var trh = el('tr');
-      ['Prénom','Film','Créneau','Mot doux','Reçu le'].forEach(function(h){ trh.appendChild(el('th', h)); });
+      ['Prénom','Activité','Créneau','Mot doux','Via','Reçu le',''].forEach(function(h){ trh.appendChild(el('th', h)); });
       thead.appendChild(trh); table.appendChild(thead);
       var tb = el('tbody');
       liste.forEach(function(r){
         var tr = el('tr');
-        [r.prenom, r.film, r.creneau, r.mot || '—', fmtDateHeure(r.created_at)].forEach(function(v){ tr.appendChild(el('td', v)); });
+        [r.prenom, r.film, r.creneau, r.mot || '—', r.invitation_nom || '—', fmtDateHeure(r.created_at)].forEach(function(v){ tr.appendChild(el('td', v)); });
+        var td = el('td');
+        var del = el('button', 'Supprimer', 'danger sm');
+        del.addEventListener('click', function(){
+          if (!confirm('Supprimer la réponse de « ' + r.prenom + ' » ?')) return;
+          api('/api/reponses?id=' + r.id, { method:'DELETE' })
+            .then(chargerReponses).catch(function(e){ alert(e.message); });
+        });
+        td.appendChild(del); tr.appendChild(td);
         tb.appendChild(tr);
       });
       table.appendChild(tb); box.appendChild(table);
     }).catch(function(e){ $('reponses').textContent = e.message; });
   }
 
-  function charger(){ chargerSeances(); chargerReponses(); }
+  $('tout-suppr').addEventListener('click', function(){
+    if (!confirm('Supprimer TOUTES les réponses ? Cette action est définitive.')) return;
+    api('/api/reponses?all=1', { method:'DELETE' }).then(chargerReponses).catch(function(e){ alert(e.message); });
+  });
 
-  // Démarrage
+  function charger(){ chargerSeances(); chargerInvitations(); chargerReponses(); }
+
+  /* ---------- Démarrage ---------- */
   if (mdp) {
     fetch('/api/verifier-admin', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ motDePasse: mdp }) })
       .then(function(r){ if (r.ok) afficherApp(); else deconnexion('Session expirée, reconnectez-vous.'); })
