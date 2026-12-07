@@ -61,6 +61,8 @@
   .msg{min-height:2.6em; margin-top:16px; font-style:italic; color:var(--rose-d); text-align:center; font-weight:500}
 
   .film{background:#fff; border:1px solid #f0dccd; border-radius:12px; padding:14px 16px; margin:14px 0}
+  button.film{display:block; width:100%; text-align:left; font:inherit; cursor:pointer; border-width:2px}
+  .film[aria-pressed="true"]{border-color:var(--rose); background:#fdecef}
   .film b{font-family:'Fraunces',serif; font-size:1.25rem; display:block; color:var(--ink)}
   .film span{display:block; color:var(--muted); font-size:.95rem; margin-top:2px}
   label{display:block; font-weight:700; font-size:.9rem; margin:16px 0 6px; color:var(--ink)}
@@ -107,19 +109,20 @@
   </section>
 
   <section class="step" id="s-load">
-    <div class="card center"><h2>Un instant…</h2><p id="load-txt">Je prépare la séance 🎬</p></div>
+    <div class="card center"><h2>Un instant…</h2><p id="load-txt">Je prépare la suite 💫</p></div>
   </section>
 
   <section class="step" id="s-form">
     <div class="card">
-      <h2>Choisis ta séance 🎬</h2>
-      <div class="film" id="film"></div>
+      <h2>Choisis notre date 💫</h2>
+      <label>Ton activité</label>
+      <div id="activites"></div>
       <label>Ton créneau</label>
       <div class="slots" id="slots"></div>
       <label for="prenom">Ton prénom</label>
       <input id="prenom" maxlength="60" autocomplete="given-name" placeholder="Comment tu t'appelles ?">
       <label for="mot">Un petit mot <span style="font-weight:400;color:var(--muted)">(facultatif)</span></label>
-      <textarea id="mot" maxlength="500" placeholder="Pop-corn salé ou sucré ?"></textarea>
+      <textarea id="mot" maxlength="500" placeholder="Une envie particulière ?"></textarea>
       <div class="err" id="err" role="alert"></div>
       <button class="btn confirm" id="confirm" disabled>Confirmer le rendez-vous</button>
     </div>
@@ -131,14 +134,22 @@
       <h2>Rendez-vous confirmé !</h2>
       <p id="ok-txt"></p>
       <dl class="recap" id="recap"></dl>
-      <p style="margin-top:18px">À très vite 🍿</p>
+      <p style="margin-top:18px">À très vite 💖</p>
+    </div>
+  </section>
+
+  <section class="step" id="s-bloque">
+    <div class="card center">
+      <div class="big">🔒</div>
+      <h2>Invitation indisponible</h2>
+      <p id="bloque-txt"></p>
     </div>
   </section>
 
   <section class="step" id="s-none">
     <div class="card center">
       <div class="big">🕰️</div>
-      <h2>Pas de séance pour le moment</h2>
+      <h2>Rien à proposer pour le moment</h2>
       <p>Reviens un peu plus tard, une surprise se prépare.</p>
     </div>
   </section>
@@ -212,18 +223,20 @@
   no.addEventListener('click', fuir);
   no.addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' ') fuir(e); });
 
-  // 3. Oui → chargement de la séance
+  // 3. Oui → chargement des activités
+  var token = new URLSearchParams(location.search).get('t') || '';
   var seance = null, creneau = null;
 
   $('yes').addEventListener('click', function(){
     no.style.display = 'none';
     show('s-load');
-    fetch('/api/seances')
-      .then(function(r){ if (!r.ok) throw new Error(); return r.json(); })
-      .then(function(data){
-        if (!data) { show('s-none'); return; }
-        seance = data;
-        afficherSeance();
+    fetch('/api/seances?t=' + encodeURIComponent(token))
+      .then(function(r){ return r.json().then(function(j){ return { status:r.status, ok:r.ok, j:j }; }); })
+      .then(function(res){
+        if (res.status === 403) { $('bloque-txt').textContent = res.j.erreur; show('s-bloque'); return; }
+        if (!res.ok) throw new Error();
+        if (!res.j.length) { show('s-none'); return; }
+        afficherActivites(res.j);
         show('s-form');
       })
       .catch(function(){
@@ -237,17 +250,29 @@
     return t.charAt(0).toUpperCase() + t.slice(1);
   }
 
-  function afficherSeance(){
-    var f = $('film');
-    f.innerHTML = '';
-    var b = document.createElement('b'); b.textContent = seance.film;
-    var l = document.createElement('span'); l.textContent = '📍 ' + seance.lieu;
-    var d = document.createElement('span'); d.textContent = '📅 ' + formaterDate(seance.date_seance);
-    f.appendChild(b); f.appendChild(l); f.appendChild(d);
+  function afficherActivites(liste){
+    var box = $('activites');
+    box.innerHTML = '';
+    liste.forEach(function(s){
+      var carte = document.createElement('button');
+      carte.type = 'button'; carte.className = 'film';
+      carte.setAttribute('aria-pressed', 'false');
+      var t = document.createElement('b'); t.textContent = (s.emoji || '') + ' ' + s.film;
+      var l = document.createElement('span'); l.textContent = '📍 ' + s.lieu;
+      var d = document.createElement('span'); d.textContent = '📅 ' + formaterDate(s.date_seance);
+      carte.appendChild(t); carte.appendChild(l); carte.appendChild(d);
+      carte.addEventListener('click', function(){ choisir(s, carte); });
+      box.appendChild(carte);
+    });
+    if (liste.length === 1) choisir(liste[0], box.firstChild);
+  }
 
+  function choisir(s, carte){
+    seance = s; creneau = null;
+    document.querySelectorAll('#activites .film').forEach(function(x){ x.setAttribute('aria-pressed', String(x === carte)); });
     var slots = $('slots');
     slots.innerHTML = '';
-    seance.creneaux.forEach(function(c){
+    s.creneaux.forEach(function(c){
       var btn = document.createElement('button');
       btn.type = 'button'; btn.className = 'slot'; btn.textContent = c;
       btn.setAttribute('aria-pressed', 'false');
@@ -258,10 +283,11 @@
       });
       slots.appendChild(btn);
     });
+    verifier();
   }
 
   function verifier(){
-    $('confirm').disabled = !(creneau && $('prenom').value.trim());
+    $('confirm').disabled = !(seance && creneau && $('prenom').value.trim());
   }
   $('prenom').addEventListener('input', verifier);
 
@@ -274,6 +300,7 @@
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
+        token: token,
         seance_id: seance.id,
         creneau: creneau,
         prenom: $('prenom').value.trim(),
@@ -302,7 +329,7 @@
     var prenom = $('prenom').value.trim();
     $('ok-txt').textContent = 'Merci ' + prenom + ', c\'est noté ❤';
     var dl = $('recap'); dl.innerHTML = '';
-    ligne(dl, 'Film', seance.film);
+    ligne(dl, 'Activité', seance.film);
     ligne(dl, 'Lieu', seance.lieu);
     ligne(dl, 'Date', formaterDate(seance.date_seance));
     ligne(dl, 'Heure', creneau);
